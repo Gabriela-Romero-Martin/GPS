@@ -132,9 +132,6 @@ def busca_direccion(direccion:str, callejero:pd.DataFrame) -> Tuple[float,float]
         raise AdressNotFoundError('Esta dirección no existe en la base de datos. ')
     return tuple(fila[['LATITUD', 'LONGITUD']].values[0])
     
-
-
-
 ############## Parte 4 ##############
 
 
