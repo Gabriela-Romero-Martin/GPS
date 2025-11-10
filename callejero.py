@@ -114,8 +114,8 @@ def busca_direccion(direccion:str, callejero:pd.DataFrame) -> Tuple[float,float]
     Raises:
         AdressNotFoundError: Si la dirección no existe en la base de datos
     Example:
-        busca_direccion("Calle de Alberto Aguilera, 23", data)=(40.42998055555555,3.7112583333333333)
-        busca_direccion("Calle de Alberto Aguilera, 25", data)=(40.43013055555555,3.7126916666666667)
+        busca_direccion("Calle de Alberto Aguilera, 23", data)=(40.42998055555555,-3.7112583333333333)
+        busca_direccion("Calle de Alberto Aguilera, 25", data)=(40.43013055555555,-3.7126916666666667)
     """
     # Creamos el patrón de regex y buscamos match para separar la dirección y poder encontrarla en el DataFrame. 
     pattern = re.compile(r"^([A-ZÁÉÍÓÚ-]+)\s(?:(DE(?:L|\sLA(?:S)?|\sLO(?:S)?)?|A(?:L|\sLA)?)\s)?(.+)\,\s(\d+)$")
