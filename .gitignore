@@ -11,3 +11,6 @@ _pycache_/
 
 # Ignorar archivos del sistema
 .DS_Store
+
+# Ignorar mi archivo de la parte 3 presencial: DE GABI
+networkx.ipynb
