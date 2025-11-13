@@ -83,10 +83,7 @@ def carga_callejero() -> pd.DataFrame:
     Raises:
         FileNotFoundError si el fichero csv con las direcciones no existe
     """
-    # PREGUNTAR: NO TENGO QUE PONER EL TRY EXCEPT EN LA FUNCIÓN NO? XQ EL ERROR SE LANZA SOLO, SOLO LO TENGO QUE PONER EN EL SITIO QUE LLAMA A LA FUNCION PARA CAZARLO. 
-    # try:
-
-    # Calgamos los datos, solo las 5 columnas que se nos pide. 
+    # Calgamos los datos, solo las 5 columnas que se nos pide. Si el fichero no existe se lanza un FileNotFoundError. 
     df_calles = pd.read_csv('C:/2_IMAT/M_Disc/GPS/direcciones.csv',encoding='latin1', sep=';',usecols=["VIA_CLASE","VIA_PAR","VIA_NOMBRE","NUMERO","LATITUD","LONGITUD"])
     # Pasamos las coordanadas de latitud y longitud a grados. 
     df_calles[['LATITUD', 'LONGITUD']] = df_calles[['LATITUD', 'LONGITUD']].apply(lambda column: column.apply(a_grados))
@@ -94,10 +91,6 @@ def carga_callejero() -> pd.DataFrame:
     df_calles['VIA_PAR'] = df_calles['VIA_PAR'].replace('DE ','DE')
     df_calles.loc[df_calles['VIA_PAR'].isna(), 'VIA_PAR'] = ''
     return df_calles
-    # except FileNotFoundError as error:
-    #     raise error
-
-
 
 
 def busca_direccion(direccion:str, callejero:pd.DataFrame) -> Tuple[float,float]:
@@ -126,6 +119,12 @@ def busca_direccion(direccion:str, callejero:pd.DataFrame) -> Tuple[float,float]
     via_nombre = match.group(3)       # El grupo 3 se corresponde con la columna VIA_NOMBRE.
     numero = int(match.group(4))      # El grupo 4 se corresponde con la columna NUMERO, lo pasamos a formato int. 
     
+    # Como en el df los nombres están guardados sin tildes debemos eliminarlas también de via_nombre. 
+    # str.maketrans crea una correspondencia entre las dos cadenas, de tal modo que Á->A, É->E, etc. 
+    cambios = str.maketrans("ÁÉÍÓÚ", "AEIOU") 
+    # La función translate le aplica los cambios creados a la variable. 
+    via_nombre = via_nombre.translate(cambios)
+    print(via_nombre)
     # Buscamos la fila que contenga los datos extraidos de la dirección. Si existe devolvemos la latitud y longitud sino, devolvemos error. 
     fila = callejero[(callejero['VIA_CLASE'] == via_clase) & (callejero['VIA_PAR'] == via_par) & (callejero['VIA_NOMBRE'] == via_nombre) & (callejero['NUMERO'] == numero)]
     if len(fila) == 0: 
