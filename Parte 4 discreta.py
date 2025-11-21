@@ -57,14 +57,14 @@ def multidi_to_digraph(G_multi:nx.MultiDiGraph):
             G_di.add_edge(u, v, **data)
             # !!! **data y no data. ** es operador para 'desempaquetar' un diccionario en clave:valor y devolver el valor
     
-    G_di.remove_adges_from(nx.selfloop_edges(G_di))
+    G_di.remove_edges_from(nx.selfloop_edges(G_di))
 
     return G_di
 
 
 def resumen(G:nx.DiGraph) -> str:
     n = G.number_of_nodes()
-    m = G.numer_of_edges()
+    m = G.number_of_edges()
     loops = len(list(nx.selfloop_edges(G)))
     return f'Nodos: {n:,}   Aristas: {m:,}   Self-loops: {loops}'
 
