@@ -11,14 +11,17 @@ Integrantes:
 
 Descripción:
 Librería con herramientas y clases auxiliares necesarias para la representación de un callejero en un grafo.
-
-Complétese esta descripción según las funcionalidades agregadas por el grupo.
+Librería de regex que permite filtrar y clasificar cadenas de caracteres. 
+Librería con las herramientas y clases auxiliares necesarias para validar la exsistencia de ficheros. 
+Libreía con las herramientas y las clases auxiliares necesarias para plotear un grafo dirigido. 
 """
 
 import osmnx as ox
 import networkx as nx
 import pandas as pd
 import re
+import os
+import matplotlib.pyplot as plt
 
 from typing import Tuple
 
@@ -84,7 +87,7 @@ def carga_callejero() -> pd.DataFrame:
         FileNotFoundError si el fichero csv con las direcciones no existe
     """
     # Calgamos los datos, solo las 5 columnas que se nos pide. Si el fichero no existe se lanza un FileNotFoundError. 
-    df_calles = pd.read_csv('C:/2_IMAT/M_Disc/GPS/direcciones.csv',encoding='latin1', sep=';',usecols=["VIA_CLASE","VIA_PAR","VIA_NOMBRE","NUMERO","LATITUD","LONGITUD"])
+    df_calles = pd.read_csv('direcciones.csv',encoding='latin1', sep=';',usecols=["VIA_CLASE","VIA_PAR","VIA_NOMBRE","NUMERO","LATITUD","LONGITUD"])
     # Pasamos las coordanadas de latitud y longitud a grados. 
     df_calles[['LATITUD', 'LONGITUD']] = df_calles[['LATITUD', 'LONGITUD']].apply(lambda column: column.apply(a_grados))
     # Sustituimos los errores en la columna de VIA_PAR. Esto facilitará en proceso de búsqueda que se realiza más adelante.  
@@ -142,7 +145,18 @@ def carga_grafo() -> nx.MultiDiGraph:
     Raises:
         ServiceNotAvailableError: Si no es posible recuperar el grafo de OpenStreetMap.
     """
-    pass
+    filepath = 'madrid.graphml'
+    if os.path.exists(filepath):
+        # el fichero ya existe -> cargamos el grafo
+        print(f'El fichero {filepath} ya existe, lo cargamos ...')
+        G_multi = ox.load_graphml(filepath) # el argumennto e
+    else:
+        # el fichero no existe -> descargamos y guardamos
+        print(f'Descargando grafo de Madrid desde OpenStreetMap ...')
+        G_multi = ox.graph_from_place('Madrid, Spain', network_type='drive') 
+        print(f"Guardando grafo en '{filepath}' ...")
+        ox.save_graphml(G_multi, filepath)
+    return G_multi
 
 
 def procesa_grafo(multidigrafo:nx.MultiDiGraph) -> nx.DiGraph:
@@ -153,5 +167,40 @@ def procesa_grafo(multidigrafo:nx.MultiDiGraph) -> nx.DiGraph:
         nx.DiGraph: Grafo dirigido y sin bucles asociado al multidigrafo dado.
     Raises: None
     """
-    pass
+    # FALTAAAAAAAAAAAAAA
+    G_simp = ox.utils_graph.convert.to_digraph(multidigrafo)
+    G_simp.remove_edges_from(nx.selfloop_edges(G_simp))
+    return G_simp
+
+# Creamos dos funciones auxiliares para obtener la información del grafo creado. 
+def plot_graph(G: nx.DiGraph): 
+    """Función que dibuja el digrafo recibido por argumentos empleando las librerías networkx y matplotlib. 
+    
+    Args: 
+        G (Digraph): grafo dirigido que se desea pintar. 
+    Returns: 
+        None
+    """
+    # Primero debemos establecer en que posiciones queremos que se pinten los nodos del grafo. 
+    # G.nodes extrae el identificador del nodo, n y sus atributos, data (en los que se encuentran sus coordenadas x, y)
+    pos = {n: (data["x"], data["y"]) for n, data in G.nodes(data=True)}
+
+    # Dibujamos el grafo con la información obtenida. 
+    nx.draw(G, pos, node_size=0, width=0.5)
+    plt.show()
+
+def resumen(G:nx.DiGraph) -> str:
+    """
+    Función que busca y devuelve información sobre un digrafo recibido por argumentos. Devuelve un string que indica el número de aristas, el número
+    de nodos y el número de bucles que tiene el grafo. 
+    
+    Args: 
+        G (Digraph): el grafo dirigido que queremos estudiar. 
+    Returns: 
+        string (str): string que muestra el número de nodos, de aristas y de bucles. 
+    """
+    n = G.number_of_nodes()
+    m = G.number_of_edges()
+    loops = len(list(nx.selfloop_edges(G)))
+    return f'Nodos: {n:,}   Aristas: {m:,}   Self-loops: {loops}'
 
