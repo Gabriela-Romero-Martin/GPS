@@ -56,7 +56,7 @@ def multidi_to_digraph(G_multi:nx.MultiDiGraph)-> nx.DiGraph:
     Returns: 
         G_simp (Digraph): grafo dirigido. 
     """
-    G_simp = ox.convert.to_digraph(G_multi)
+    G_simp = ox.utils_graph.convert.to_digraph(G_multi)
     G_simp.remove_edges_from(nx.selfloop_edges(G_simp))
     return G_simp
 
@@ -103,7 +103,7 @@ if __name__ == '__main__':
         print('')
     # Tras descargar el grafo hemos probado a pintarlo para comprobar que se ha descargado correctamente. 
     # ox.plot_graph(G_multi, node_size=0, edge_linewidth=0.5)
-    print(f'MultiDiGraph OSMnx: {resumen(nx.DiGraph(G_multi))}')
+    print(f'MultiDiGraph OSMnx: {resumen(G_multi)}')
 
     print('Convirtiendo a DiGraph sin bucles')
     G = multidi_to_digraph(G_multi)
