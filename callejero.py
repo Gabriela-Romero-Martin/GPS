@@ -174,11 +174,13 @@ def procesa_grafo(multidigrafo:nx.MultiDiGraph) -> nx.DiGraph:
     return G_simp
 
 # Creamos dos funciones auxiliares para obtener la información del grafo creado. 
-def plot_graph(G: nx.DiGraph): 
-    """Función que dibuja el digrafo recibido por argumentos empleando las librerías networkx y matplotlib. 
+def plot_graph(G: nx.DiGraph, camino = None): 
+    """Función que dibuja el digrafo recibido por argumentos empleando las librerías networkx y matplotlib. Acepta la opción de representar el grafo
+    total y, en otro color, un cierto camino dado por argumentos. 
     
     Args: 
         G (Digraph): grafo dirigido que se desea pintar. 
+        camino (list) (opcional): lista de nodos para representar un camino en el grafo total. 
     Returns: 
         None
     """
@@ -187,7 +189,13 @@ def plot_graph(G: nx.DiGraph):
     pos = {n: (data["x"], data["y"]) for n, data in G.nodes(data=True)}
 
     # Dibujamos el grafo con la información obtenida. 
-    nx.draw(G, pos, node_size=0, width=0.5)
+    nx.draw_networkx_nodes(G, pos, node_size=0)     # Dibujamos los nodos.  
+    nx.draw_networkx_edges(G, pos, width=0.5, edge_color='lightgray')       # Dibujamos las aristas en gris claro. 
+    if camino is not None: 
+        # A partir de la lista de nodos creamos lista de aristas del camino. 
+        aristas = list(zip(camino, camino[1:]))     # Juntamos los nodos de dos en dos. 
+        # Dibujamos solo las aristas del camino. 
+        nx.draw_networkx_edges(G, pos, edgelist=aristas, edge_color='red', width=0.5)
     plt.show()
 
 def resumen(G:nx.DiGraph) -> str:
