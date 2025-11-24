@@ -116,18 +116,19 @@ def busca_direccion(direccion:str, callejero:pd.DataFrame) -> Tuple[float,float]
     # Creamos el patrón de regex y buscamos match para separar la dirección y poder encontrarla en el DataFrame. 
     pattern = re.compile(r"^([A-ZÁÉÍÓÚ-]+)\s(?:(DE(?:L|\sLA(?:S)?|\sLO(?:S)?)?|A(?:L|\sLA)?)\s)?(.+)\,\s(\d+)$")
     match = pattern.search(direccion.upper())
+    if match: 
+        via_clase = match.group(1)        # El grupo 1 se corresponde con la columna VIA_CLASE. 
+        via_par = match.group(2) or ''    # El grupo 2 se corresponde con la columna VIA_PAR, si este grupo está vacío el valor de la columna es ''.
+        via_nombre = match.group(3)       # El grupo 3 se corresponde con la columna VIA_NOMBRE.
+        numero = int(match.group(4))      # El grupo 4 se corresponde con la columna NUMERO, lo pasamos a formato int. 
+        # Como en el df los nombres están guardados sin tildes debemos eliminarlas también de via_nombre. 
+        # str.maketrans crea una correspondencia entre las dos cadenas, de tal modo que Á->A, É->E, etc. 
+        cambios = str.maketrans("ÁÉÍÓÚ", "AEIOU") 
+        # La función translate le aplica los cambios creados a la variable. 
+        via_nombre = via_nombre.translate(cambios)
+    else: 
+        via_clase, via_par, via_nombre, numero = None, None, None, None
     
-    via_clase = match.group(1)        # El grupo 1 se corresponde con la columna VIA_CLASE. 
-    via_par = match.group(2) or ''    # El grupo 2 se corresponde con la columna VIA_PAR, si este grupo está vacío el valor de la columna es ''.
-    via_nombre = match.group(3)       # El grupo 3 se corresponde con la columna VIA_NOMBRE.
-    numero = int(match.group(4))      # El grupo 4 se corresponde con la columna NUMERO, lo pasamos a formato int. 
-    
-    # Como en el df los nombres están guardados sin tildes debemos eliminarlas también de via_nombre. 
-    # str.maketrans crea una correspondencia entre las dos cadenas, de tal modo que Á->A, É->E, etc. 
-    cambios = str.maketrans("ÁÉÍÓÚ", "AEIOU") 
-    # La función translate le aplica los cambios creados a la variable. 
-    via_nombre = via_nombre.translate(cambios)
-    print(via_nombre)
     # Buscamos la fila que contenga los datos extraidos de la dirección. Si existe devolvemos la latitud y longitud sino, devolvemos error. 
     fila = callejero[(callejero['VIA_CLASE'] == via_clase) & (callejero['VIA_PAR'] == via_par) & (callejero['VIA_NOMBRE'] == via_nombre) & (callejero['NUMERO'] == numero)]
     if len(fila) == 0: 
