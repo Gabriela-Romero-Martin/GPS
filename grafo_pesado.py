@@ -73,11 +73,12 @@ def peso_sem(G: nx.DiGraph, u: object, v: object) -> float:
         tiempo_total (float): el tiempo en segundos que empleamos en llegar del nodo u al v sin paradas + lo que tendríamos que esperar si tenemos que detenernos. 
     '''
     if 'junction' in G[u][v]:   # Si hay intersecciones en la calle calculamos el tiempo que estaremos detenidos. 
-        tiempo_det = random.choices([0,30], weigths=[0.2,0.8])
+        tiempo_det = random.choices([0,30], weights=[0.2,0.8])[0]
     else:                       # # Si no hay intersecciones el tiempo es 0. 
         tiempo_det = 0
+    tiempo_total = peso_t(G, u, v) + tiempo_det 
 
-    return peso_t(G, u, v) + tiempo_det
+    return tiempo_total
 
 def dijkstra(G:Union[nx.Graph, nx.DiGraph], peso:Union[Callable[[nx.Graph,object,object],float], Callable[[nx.DiGraph,object,object],float]], origen:object)-> Dict[object,object]:
     """ Calcula un Árbol de Caminos Mínimos para el grafo pesado partiendo

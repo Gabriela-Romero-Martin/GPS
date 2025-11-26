@@ -239,7 +239,7 @@ def procesa_grafo(multidigrafo:nx.MultiDiGraph) -> nx.DiGraph:
                     min_speed, highway_elegido = velocidad_h, h
                 i += 1
 
-        data['maxspeed_kph'] = min_speed
+        data['maxspeed'] = min_speed
         data['highway'] = highway_elegido
 
 
