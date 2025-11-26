@@ -116,18 +116,19 @@ def busca_direccion(direccion:str, callejero:pd.DataFrame) -> Tuple[float,float]
     # Creamos el patrón de regex y buscamos match para separar la dirección y poder encontrarla en el DataFrame. 
     pattern = re.compile(r"^([A-ZÁÉÍÓÚ-]+)\s(?:(DE(?:L|\sLA(?:S)?|\sLO(?:S)?)?|A(?:L|\sLA)?)\s)?(.+)\,\s(\d+)$")
     match = pattern.search(direccion.upper())
+    if match: 
+        via_clase = match.group(1)        # El grupo 1 se corresponde con la columna VIA_CLASE. 
+        via_par = match.group(2) or ''    # El grupo 2 se corresponde con la columna VIA_PAR, si este grupo está vacío el valor de la columna es ''.
+        via_nombre = match.group(3)       # El grupo 3 se corresponde con la columna VIA_NOMBRE.
+        numero = int(match.group(4))      # El grupo 4 se corresponde con la columna NUMERO, lo pasamos a formato int. 
+        # Como en el df los nombres están guardados sin tildes debemos eliminarlas también de via_nombre. 
+        # str.maketrans crea una correspondencia entre las dos cadenas, de tal modo que Á->A, É->E, etc. 
+        cambios = str.maketrans("ÁÉÍÓÚ", "AEIOU") 
+        # La función translate le aplica los cambios creados a la variable. 
+        via_nombre = via_nombre.translate(cambios)
+    else: 
+        via_clase, via_par, via_nombre, numero = None, None, None, None
     
-    via_clase = match.group(1)        # El grupo 1 se corresponde con la columna VIA_CLASE. 
-    via_par = match.group(2) or ''    # El grupo 2 se corresponde con la columna VIA_PAR, si este grupo está vacío el valor de la columna es ''.
-    via_nombre = match.group(3)       # El grupo 3 se corresponde con la columna VIA_NOMBRE.
-    numero = int(match.group(4))      # El grupo 4 se corresponde con la columna NUMERO, lo pasamos a formato int. 
-    
-    # Como en el df los nombres están guardados sin tildes debemos eliminarlas también de via_nombre. 
-    # str.maketrans crea una correspondencia entre las dos cadenas, de tal modo que Á->A, É->E, etc. 
-    cambios = str.maketrans("ÁÉÍÓÚ", "AEIOU") 
-    # La función translate le aplica los cambios creados a la variable. 
-    via_nombre = via_nombre.translate(cambios)
-    print(via_nombre)
     # Buscamos la fila que contenga los datos extraidos de la dirección. Si existe devolvemos la latitud y longitud sino, devolvemos error. 
     fila = callejero[(callejero['VIA_CLASE'] == via_clase) & (callejero['VIA_PAR'] == via_par) & (callejero['VIA_NOMBRE'] == via_nombre) & (callejero['NUMERO'] == numero)]
     if len(fila) == 0: 
@@ -263,11 +264,13 @@ def procesa_grafo(multidigrafo:nx.MultiDiGraph) -> nx.DiGraph:
     return G_simp
 
 # Creamos dos funciones auxiliares para obtener la información del grafo creado. 
-def plot_graph(G: nx.DiGraph): 
-    """Función que dibuja el digrafo recibido por argumentos empleando las librerías networkx y matplotlib. 
+def plot_graph(G: nx.DiGraph, camino = None): 
+    """Función que dibuja el digrafo recibido por argumentos empleando las librerías networkx y matplotlib. Acepta la opción de representar el grafo
+    total y, en otro color, un cierto camino dado por argumentos. 
     
     Args: 
         G (Digraph): grafo dirigido que se desea pintar. 
+        camino (list) (opcional): lista de nodos para representar un camino en el grafo total. 
     Returns: 
         None
     """
@@ -276,7 +279,13 @@ def plot_graph(G: nx.DiGraph):
     pos = {n: (data["x"], data["y"]) for n, data in G.nodes(data=True)}
 
     # Dibujamos el grafo con la información obtenida. 
-    nx.draw(G, pos, node_size=0, width=0.5)
+    nx.draw_networkx_nodes(G, pos, node_size=0)     # Dibujamos los nodos.  
+    nx.draw_networkx_edges(G, pos, width=0.5, edge_color='lightgray')       # Dibujamos las aristas en gris claro. 
+    if camino is not None: 
+        # A partir de la lista de nodos creamos lista de aristas del camino. 
+        aristas = list(zip(camino, camino[1:]))     # Juntamos los nodos de dos en dos. 
+        # Dibujamos solo las aristas del camino. 
+        nx.draw_networkx_edges(G, pos, edgelist=aristas, edge_color='red', width=0.5)
     plt.show()
 
 def resumen(G:nx.DiGraph) -> str:

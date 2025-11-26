@@ -6,7 +6,7 @@ ICAI, Universidad Pontificia Comillas
 
 Grupo: GPxxx
 Integrantes:
-    - Gabriela Romero Martin
+    - Gabriela Romero Martín
     - Candela Tejedo Raga
 
 Descripción:
@@ -16,10 +16,11 @@ Librería para el análisis de grafos pesados.
 from typing import List,Tuple,Dict,Callable,Union
 import networkx as nx
 import sys
+import random
 
-import heapq #Librería para la creación de colas de prioridad
+import heapq    # Librería para la creación de colas de prioridad
 
-INFTY=sys.float_info.max #Distincia "infinita" entre nodos de un grafo
+INFTY=sys.float_info.max    # Distincia "infinita" entre nodos de un grafo
 
 """
 En las siguientes funciones, las funciones de peso son funciones que reciben un grafo o digrafo y dos vértices y devuelven un real (su peso)
@@ -34,7 +35,49 @@ camino=dijkstra(G,mi_peso,origen, destino)
 
 
 """
+def peso_lon(G: nx.DiGraph, u: object, v: object) -> float:
+    '''Función que calcula el peso de una arista entre dos nodos en función que la longitud de la calle a la que representa. 
+    
+    Args: 
+        G (Digraph): grafo dirigido que contiene los nodos. 
+        u, v (object): par de nodos unidos por una arista de la cuál queremos calcular su peso. 
+    Returns: 
+        long (float): valor de la longitud en kilometros de la arista que une ambos nodos. 
+    '''
+    return G[u][v]['length']
 
+def peso_t(G: nx.DiGraph, u: object, v: object) -> float: 
+    '''Función que calcula el peso de una arista que une dos nodos en función del tiempo que se tardaría en recorrer la calle a la que representa. Para
+    realizar este cálculo supondremos que el vehículo va a la velocidad máxima de la via que recorre.  
+    
+     Args: 
+        G (Digraph): grafo dirigido que contiene los nodos. 
+        u, v (object): par de nodos unidos por una arista de la cuál queremos calcular su peso. 
+    Returns: 
+        t_en_s (float): el tiempo en segundos que empleamos en llegar del nodo u al v. 
+    '''
+    dist_en_km = G[u][v]['length']/1000               # Calculamos la longitud en metros. 
+    t_en_s = dist_en_km/(G[u][v]['maxspeed'])*3600    # Calculamos el tiempo en segundos que tardamos en recorrer la calle. 
+    return t_en_s
+
+def peso_sem(G: nx.DiGraph, u: object, v: object) -> float: 
+    '''Función que calcula el peso de una arista qie une dos nodos en función del tiempo que se tardaría en recorrer la calle a la que representa. Ahora se 
+    valorará si hay intersecciones el esa calle, en caso de haberlas tenemos un 80% de probabilidades que tener que pararnos un total de 30 segundos. 
+    Primero calculamos el tiempo que permaneceríamos parados (o 30 segundos o 0 segundos) y luego sumamos este tiempo al tiempo que tardamos en recorrer 
+    la calle sin paradas. 
+    
+    Args: 
+        G (Digraph): grafo dirigido que contiene los nodos. 
+        u, v (object): par de nodos unidos por una arista de la cuál queremos calcular su peso. 
+    Returns: 
+        tiempo_total (float): el tiempo en segundos que empleamos en llegar del nodo u al v sin paradas + lo que tendríamos que esperar si tenemos que detenernos. 
+    '''
+    if 'junction' in G[u][v]:   # Si hay intersecciones en la calle calculamos el tiempo que estaremos detenidos. 
+        tiempo_det = random.choices([0,30], weigths=[0.2,0.8])
+    else:                       # # Si no hay intersecciones el tiempo es 0. 
+        tiempo_det = 0
+
+    return peso_t(G, u, v) + tiempo_det
 
 def dijkstra(G:Union[nx.Graph, nx.DiGraph], peso:Union[Callable[[nx.Graph,object,object],float], Callable[[nx.DiGraph,object,object],float]], origen:object)-> Dict[object,object]:
     """ Calcula un Árbol de Caminos Mínimos para el grafo pesado partiendo
