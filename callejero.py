@@ -168,9 +168,99 @@ def procesa_grafo(multidigrafo:nx.MultiDiGraph) -> nx.DiGraph:
         nx.DiGraph: Grafo dirigido y sin bucles asociado al multidigrafo dado.
     Raises: None
     """
-    # FALTAAAAAAAAAAAAAA
+    # Pasamos de multidigrafo a digrafo y quitamos bucles.
     G_simp = ox.utils_graph.convert.to_digraph(multidigrafo)
     G_simp.remove_edges_from(nx.selfloop_edges(G_simp))
+
+    # Normalizamos la informacion de las aristas.
+    for u, v, data in G_simp.edges(data=True):
+
+        # 1. Normalizamos highway a lista.
+        atributo_highway = data['highway']
+        
+        if type(atributo_highway) == list:
+            lista_highway = atributo_highway
+        else:
+            lista_highway = [atributo_highway]
+
+        # 2. Construimos la lista de velocidades candidatas.
+        candidatos_speed = []
+
+        if 'maxspeed' in data:
+            v_sucio = data['maxspeed']
+
+            # Normalizamos a lista.
+            if type(v_sucio) == list:
+                lista_v_sucio = v_sucio
+            else:
+                lista_v_sucio = [v_sucio]
+            
+            for value in lista_v_sucio:
+                if value is not None:
+                    t = type(value)
+                    if t == int or t == float:
+                        candidatos_speed.append(float(value))
+                    else:
+                        # Lo tratamos como cadena y buscamos el primer numero.
+                        s = str(value)
+                        nums = re.findall(r'\d+', s)
+                        if len(nums) > 0:
+                            candidatos_speed.append(float(nums[0]))
+        
+        # 3. Elegimos la velocidad y el tipo de via coherente.
+        if len(candidatos_speed) > 0:
+            # Si tenemos candidatos a maxspeed elegimos la minima.
+            min_speed = min(candidatos_speed)
+
+            # Buscamos en la lista de highway uno cuyo valor en MAX_SPEEDS coincida.
+            highway_elegido = None
+            i = 0
+            while i < len(lista_highway) and highway_elegido is None:
+                h = lista_highway[i]
+                if float(MAX_SPEEDS[h]) == min_speed:
+                    highway_elegido = h
+                i += 1
+            # Si no encontramos ninguno que coincida, usamos el primero de la lista.
+            if highway_elegido is None:
+                highway_elegido = lista_highway[0]
+
+        else:
+            # Si no hay candidatos a maxspeed:
+            # Recorremos todos los highways y elegimos la velocidad mas pequeña del diccionario
+            # Inicializamos con el primer highway.
+            highway_elegido = lista_highway[0]
+            min_speed = float(MAX_SPEEDS[highway_elegido])
+
+            i = 1
+            while i < len(lista_highway):
+                h = lista_highway[i]
+                velocidad_h = float(MAX_SPEEDS[h])
+                if velocidad_h < min_speed:
+                    min_speed, highway_elegido = velocidad_h, h
+                i += 1
+
+        data['maxspeed_kph'] = min_speed
+        data['highway'] = highway_elegido
+
+
+        # 4. Normalizamos el nombre: nos quedamos con el primero.
+        if 'name' in data:                          
+            atributo_name = data['name']
+
+            if type(atributo_name) == list:
+                lista_nombres = atributo_name
+                i = 0
+                nombre = None
+                while nombre is None:
+                    n = lista_nombres[i]
+                    if n is not None and str(n).strip() != '':
+                        nombre = n
+                    i += 1
+            else: 
+                nombre = atributo_name
+
+        data['name'] = nombre
+
     return G_simp
 
 # Creamos dos funciones auxiliares para obtener la información del grafo creado. 
@@ -215,3 +305,59 @@ def resumen(G:nx.DiGraph) -> str:
     loops = len(list(nx.selfloop_edges(G)))
     return f'Nodos: {n:,}   Aristas: {m:,}   Self-loops: {loops}'
 
+if __name__ == '__main__':
+    print("Cargando grafo original...")
+    G_multi = carga_grafo()
+
+    print("Procesando grafo...")
+    G = procesa_grafo(G_multi)
+
+    print("Resumen del grafo procesado:")
+    print(resumen(G))
+
+    # --- PRUEBAS DETALLADAS ---
+
+    # 1. Comprobar que todas las aristas tienen maxspeed_kph.
+    faltan_speed = []
+    for u, v, data in G.edges(data=True):
+        if 'maxspeed_kph' not in data:
+            faltan_speed.append((u, v))
+
+    if len(faltan_speed) == 0:
+        print("OK: Todas las aristas tienen 'maxspeed_kph'.")
+    else:
+        print("ERROR: Hay aristas sin maxspeed_kph:", len(faltan_speed))
+
+    # 2. Comprobar que todas las aristas tienen highway normalizado (NO lista).
+    lista_tipo = []
+    for u, v, data in G.edges(data=True):
+        if type(data['highway']) == list:
+            lista_tipo.append((u, v))
+
+    if len(lista_tipo) == 0:
+        print("OK: Ningún highway es lista, todos son un valor único.")
+    else:
+        print("ERROR: Hay highways que siguen siendo listas:", len(lista_tipo))
+
+    # 3. Comprobar nombres normalizados.
+    nombres_no_validos = []
+    for u, v, data in G.edges(data=True):
+        if 'name' in data:
+            n = data['name']
+            if type(n) == list or (n is not None and str(n).strip() == ''):
+                nombres_no_validos.append((u, v))
+    
+    if len(nombres_no_validos) == 0:
+        print("OK: Los nombres están normalizados correctamente.")
+    else:
+        print("Advertencia: Hay aristas con nombres problemáticos (esto puede ser normal).")
+        print("Total:", len(nombres_no_validos))
+
+    print("\nMUESTRA ALEATORIA DE 10 ARISTAS TRAS PROCESAR:")
+    import random
+    sample = random.sample(list(G.edges(data=True)), 10)
+    for u, v, data in sample:
+        print("\nU:", u, "V:", v)
+        print("  highway:", data.get('highway'))
+        print("  maxspeed_kph:", data.get('maxspeed_kph'))
+        print("  name:", data.get('name'))

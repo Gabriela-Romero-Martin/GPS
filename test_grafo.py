@@ -73,7 +73,7 @@ print(acm_rng)
 camino_rng=grafo_pesado.camino_minimo(G,peso_aleatorio,1,5)
 print(camino_rng)
 
-
+"""
 
 if(not dirigido):
     #Árbol abarcador mínimo
@@ -89,3 +89,4 @@ if(not dirigido):
 
     aam2_rng=grafo_pesado.prim(G,peso_aleatorio)
     print(aam2_rng)
+    """

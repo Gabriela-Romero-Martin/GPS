@@ -106,18 +106,18 @@ def dijkstra(G:Union[nx.Graph, nx.DiGraph], peso:Union[Callable[[nx.Graph,object
 
     distancia[origen] = 0.0
  
-    # cola de prioridad de pares (distancia, vertice)
+    # Cola de prioridad de pares (distancia, vertice).
     Q = []
     heapq.heappush(Q, (0.0, origen))
     while Q:
-        # extraemos el vertice con menor distancia
+        # Extraemos el vertice con menor distancia.
         d_v, v = heapq.heappop(Q)
 
-        # si ya esta visitado -> ignoramos la entrada de la cola
+        # Si ya esta visitado -> ignoramos la entrada de la cola.
         if visitado[v] == False: 
             visitado[v] = True
 
-            # comprobamos si el camino que llega a x pasando por v es mejor que el que teniamos -> si si, actualizamos distancia y padre
+            # Comprobamos si el camino que llega a x pasando por v es mejor que el que teniamos -> si si, actualizamos distancia y padre.
             for x in G.neighbors(v):
                 w_vx = peso(G, v, x)
                 if distancia[x] > distancia[v] + w_vx:
@@ -151,18 +151,18 @@ def camino_minimo(G:Union[nx.Graph, nx.DiGraph], peso:Union[Callable[[nx.Graph,o
     except:
         raise TypeError("'Origen' y 'destino' deben ser vertices hasheables")
     
-    if origen == destino:   # caso especial para que no nos devuelva []
+    if origen == destino:               # Caso especial para que no nos devuelva [].
         return [origen] 
     
     padre = dijkstra(G, peso, origen)
     
-    # reconstruimos el camino (destino -> origen)
+    # Reconstruimos el camino (destino -> origen).
     camino = [destino]
     v = destino
 
     while v != origen:
         if v not in padre:
-            #no hay camino desde el origen
+            # No hay camino desde el origen.
             return []
         v = padre[v]
         camino.append(v)
@@ -192,10 +192,10 @@ def prim(G:nx.Graph, peso:Callable[[nx.Graph,object,object],float])-> Dict[objec
     coste_minimo = {}
     visitado = {}
 
-    # cola de prioridad (coste_minimo, vertice)
+    # Cola de prioridad (coste_minimo, vertice).
     Q = []
 
-    # inicializamos todos los vertices con coste infinito y sin padre
+    # Inicializamos todos los vertices con coste infinito y sin padre.
     for v in G.nodes:
         padre[v] = None
         coste_minimo[v] = INFTY
@@ -204,19 +204,19 @@ def prim(G:nx.Graph, peso:Callable[[nx.Graph,object,object],float])-> Dict[objec
 
     while Q:
         coste_v, v = heapq.heappop(Q)
-        # si ya esta visitado -> ignoramos la entrada de la cola
+        # Si ya esta visitado -> ignoramos la entrada de la cola.
         if visitado[v] == False:
             visitado[v] = True
             
-            # para cada vecino x que aun no haya salido de Q
+            # Para cada vecino x que aun no haya salido de Q.
             for x in G.neighbors(v):
                 if not visitado[x]:
                     w_vx = peso(G, v, x)
-                    # actualizamos si encontramos una arista mas barata hacia x
+                    # Actualizamos si encontramos una arista mas barata hacia x.
                     if w_vx < coste_minimo[x]:
                         coste_minimo[x] = w_vx
                         padre[x] = v
-                        # para actualizar el peso de x en Q insertamos una nueva entrada
+                        # Para actualizar el peso de x en Q insertamos una nueva entrada.
                         heapq.heappush(Q, (coste_minimo[x], x))
     return padre
                 
@@ -237,33 +237,33 @@ def kruskal(G:nx.Graph, peso:Callable[[nx.Graph,object,object],float])-> List[Tu
         En el ejemplo anterior en que prim(G,peso)={1:None, 2:1, 3:2, 4:1} podríamos tener, por ejemplo,
         kruskal(G,peso)=[(1,2),(1,4),(3,2)]
     """
-    # creamos lista L de aristas ordenada por su peso
+    # Creamos lista L de aristas ordenada por su peso.
     L = []
     for u, v in G.edges:
         w_uv = peso(G, u, v)
         L.append((u, v, w_uv))
 
-    L.sort(key=lambda x:x[2])   # ordena L por el tercer elemento de cada elemento (peso) de la lista (creciente) 
+    L.sort(key=lambda x:x[2])           # Ordena L por el tercer elemento de cada elemento (peso) de la lista (creciente).
 
-    # creamos componente C[v] = {v} para cada vertice
+    # Creamos componente C[v] = {v} para cada vertice.
     C = {}
     for v in G.nodes:
         C[v] = {v}
     
     aristas_aam = []
 
-    # mientras L no este vacia
+    # Mientras L no este vacia.
     for u, v, _ in L:
-        # si u y v estan en componentes distintas
-        if C[u] is not C[v]:       # usamos is not en vez de != porque queremos saber si 
-            # u y v estan en componentes distintas (objetos distintos), no si sus conjuntos tienen contenido diferente
-            # añadimos arista a la lista del arbol abarcador minimo
+        # Si u y v estan en componentes distintas.
+        if C[u] is not C[v]:            # Usamos is not en vez de != porque queremos saber si u y v estan en componentes
+                                        # distintas (objetos distintos), no si sus conjuntos tienen contenido diferente
+            # Añadimos arista a la lista del arbol abarcador minimo.
             aristas_aam.append((u, v))
             
-            # unificamos los componentes
-            nuevo_comp = C[u] | C[v]    #el operador | trabaja con sets y es equivalente a hacer la union
+            # Unificamos los componentes.
+            nuevo_comp = C[u] | C[v]    # El operador | trabaja con sets y es equivalente a hacer la union.
 
-            # para cada vertice w en la nueva componente actualizamos C[w]
+            # Para cada vertice w en la nueva componente actualizamos C[w].
             for w in nuevo_comp:
                 C[w] = nuevo_comp
     return aristas_aam
