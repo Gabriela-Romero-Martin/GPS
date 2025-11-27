@@ -239,7 +239,7 @@ def procesa_grafo(multidigrafo:nx.MultiDiGraph) -> nx.DiGraph:
                     min_speed, highway_elegido = velocidad_h, h
                 i += 1
 
-        data['maxspeed_kph'] = min_speed
+        data['maxspeed'] = min_speed
         data['highway'] = highway_elegido
 
 
@@ -278,14 +278,15 @@ def plot_graph(G: nx.DiGraph, camino = None):
     # G.nodes extrae el identificador del nodo, n y sus atributos, data (en los que se encuentran sus coordenadas x, y)
     pos = {n: (data["x"], data["y"]) for n, data in G.nodes(data=True)}
 
-    # Dibujamos el grafo con la información obtenida. 
-    nx.draw_networkx_nodes(G, pos, node_size=0)     # Dibujamos los nodos.  
-    nx.draw_networkx_edges(G, pos, width=0.5, edge_color='lightgray')       # Dibujamos las aristas en gris claro. 
+    # Dibujamos primero el grafo total de gris. 
+    nx.draw(G, pos, node_size=0, edge_color='lightgray', width=0.5, arrows=False)
+
+    # Dibujamos si las hay las aristas del camino. 
     if camino is not None: 
         # A partir de la lista de nodos creamos lista de aristas del camino. 
         aristas = list(zip(camino, camino[1:]))     # Juntamos los nodos de dos en dos. 
         # Dibujamos solo las aristas del camino. 
-        nx.draw_networkx_edges(G, pos, edgelist=aristas, edge_color='red', width=0.5)
+        nx.draw_networkx_edges(G, pos, edgelist=aristas, edge_color='red', width=0.7, arrows=False)
     plt.show()
 
 

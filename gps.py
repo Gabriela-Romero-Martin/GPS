@@ -26,7 +26,7 @@ def validate_coord(mensaje: str, direcciones: pd.DataFrame, Grafo: nx.DiGraph) -
         try: 
             calle = input(mensaje)
             lat, lon = f.busca_direccion(calle, direcciones)        # Obtenemos las coordenadas de la calle. 
-            nodo = ox.distance.nearest_nodes(Grafo, lon, lat)     # Obtenemos sus coordenadas asociadas en el grafo. 
+            nodo = ox.distance.nearest_nodes(Grafo, lon, lat)       # Obtenemos sus coordenadas asociadas en el grafo. 
             return nodo, Grafo.nodes[nodo]['x'], Grafo.nodes[nodo]['y']
         except f.AdressNotFoundError as error: 
             print(error)
