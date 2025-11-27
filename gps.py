@@ -2,6 +2,7 @@
 import pandas as pd
 import osmnx as ox
 import networkx as nx
+import math
 
 # Importamos los ficheros necesarios. 
 import callejero as f
@@ -25,6 +26,8 @@ def validate_coord(mensaje: str, direcciones: pd.DataFrame, Grafo: nx.DiGraph) -
     while True:                                                     # Se preguntará la dirección hasta que se introduzca una válida. 
         try: 
             calle = input(mensaje)
+            if calle == '':
+                return None, None, None
             lat, lon = f.busca_direccion(calle, direcciones)        # Obtenemos las coordenadas de la calle. 
             nodo = ox.distance.nearest_nodes(Grafo, lon, lat)       # Obtenemos sus coordenadas asociadas en el grafo. 
             return nodo, Grafo.nodes[nodo]['x'], Grafo.nodes[nodo]['y']
@@ -43,25 +46,69 @@ def calculo_ruta(Grafo: nx.DiGraph, origen: object, destino: object) -> list:
     Returns: 
         ruta (list): lista de nodos que forman el camino más óptimo a seguir. 
     '''
-    mensaje = input('Ruta más corta (c)\n Ruta más rápida (r)\n Ruta más rápida optimizando semáforos (ro)\nEscoja el modo de cálculo de ruta que desea: ')
+    mensaje = input('Ruta más corta (c)\nRuta más rápida (r)\nRuta más rápida optimizando semáforos (ro)\nEscoja el modo de cálculo de ruta que desea: ')
     while mensaje != 'c' and mensaje != 'r' and mensaje != 'ro':    # Validamos que se introduzca una opción válida. 
         print('Esa opción no se encuentra disponible, seleccione una opción válida. ')
         mensaje = input('Ruta más corta (c)\nRuta más rápida (r)\nRuta más rápida optimizando semáforos (ro)\nEscoja el modo de cálculo de ruta que desea: ')
     
     if mensaje == 'c':                                              # Calculamos la ruta en función del modo escogido. 
-        print('Calculando ruta en función de la longitud del camino... ')
+        print('\nCalculando ruta en función de la longitud del camino... \n')
         ruta = g.camino_minimo(Grafo, g.peso_lon, origen, destino)
     elif mensaje == 'r':
-        print('Calculando ruta en función del tiempo del viaje del camino...')
+        print('\nCalculando ruta en función del tiempo del viaje del camino...\n')
         ruta = g.camino_minimo(Grafo, g.peso_t, origen, destino)
     else: 
-        print('Calculando la ruta en función del tiempo del camino teniendo en cuenta los tiempos de espera...')
+        print('\nCalculando la ruta en función del tiempo del camino teniendo en cuenta los tiempos de espera...\n')
         ruta = g.camino_minimo(Grafo, g.peso_sem, origen, destino)
     
     return ruta
 
-def instrucciones(ruta: list): 
-    pass
+def instrucciones(ruta: list, G: nx.DiGraph): 
+    ''''''
+    nombre_prev = ''
+    metros = 0
+    contador = 0
+    geometria = False
+    for i in range(len(ruta)-1):    # i_0 es el índice del vértice donde iniciamos ruta. 
+        arista = G[ruta[i]][ruta[i+1]]
+        if nombre_prev == arista['name']:    
+            metros += int(arista['length'])
+            contador += 1
+        else:
+            if i != 0: 
+                u = 'metros'
+                if metros > 1000:   # Pasamos a kilometros si es mucha distancia. 
+                    metros = metros/1000
+                    u = 'kilometros'
+                print(f'Avance {metros} {u} por {nombre_prev}')
+                if geometria:   # Si no es una calle recta en las curvas indicamos que hay que continuar por la calle
+                    for _ in range(contador): 
+                        print(f'Continue por {nombre_prev}')
+                else: 
+                    print('Continue todo recto. ')
+                # Para ver la dirección sacamos los vectores de la arista que estamos recorriendo y de la siguiente. 
+                xA, yA = G.nodes[ruta[i-1]]['x'], G.nodes[ruta[i-1]]['y']
+                xB, yB = G.nodes[ruta[i]]['x'], G.nodes[ruta[i]]['y']
+                xC, yC = G.nodes[ruta[i+1]]['x'], G.nodes[ruta[i+1]]['y']
+                resp = direccion((xA-xB, yA-yB), (xC-xB, yC-yB))
+                print(f'Gire hacia la {resp}, en dirección {arista['name']}')
+            nombre_prev = arista['name'] 
+            metros = int(G[ruta[i]][ruta[i+1]]['length'])
+            contador = 0
+        geometria = arista.get('geometry') is not None
+    print(f'Avance {metros} {u} por {nombre_prev}')
+    print('Ha llegado a su destino. \n')
+
+def direccion(vect1: tuple, vect2: tuple)-> str: 
+    '''Función que determina el sentido de giro entre dos aristas recibidas por algumentos en forma de vectores. 
+     
+    Args: 
+        vect1 (tuple): arista que estoy recorriendo actualmente. 
+        vect2 (tuple): arista a la que quiero girar. 
+    Returns: 
+        direccion (str): devuelve derecha o izquierda en función de hacia que dirección debemos girar. 
+    '''
+    return 'izquierda' if vect1[0]*vect2[1] - vect1[1]*vect2[0] < 0 else 'derecha'
 
 if __name__ == '__main__': 
 
@@ -73,15 +120,22 @@ if __name__ == '__main__':
         Grafo = f.procesa_grafo(G_multi)
 
         # Proceso. 
-        # Calculamos las coordenadas de origen y destino del trayecto en el grafo. 
-        nodo_origen, lon_origen, lat_origen = validate_coord('Elige un punto de partida: ', direcciones, Grafo)
-        nodo_destino, lon_destino, lat_destino = validate_coord('Elige un destino: ', direcciones, Grafo)
-        # Calculamos la ruta en función de las preferencias del usuario y le damos las instrucciones. 
-        ruta = calculo_ruta(Grafo, nodo_origen, nodo_destino)
-        instrucciones(ruta)
-    
-        # Salida. 
-        # Mostramos el camino calculado en el grafo total. 
-        f.plot_graph(Grafo, ruta)
+        print('Iniciando el navegador...\n')
+        seguir = True
+        while seguir: 
+            # Calculamos las coordenadas de origen y destino del trayecto en el grafo. 
+            nodo_origen, lon_origen, lat_origen = validate_coord('Elige un punto de partida: ', direcciones, Grafo)
+            nodo_destino, lon_destino, lat_destino = validate_coord('Elige un destino: ', direcciones, Grafo)
+            if nodo_destino is None or nodo_origen is None: 
+                seguir = False
+                print('\nCerrando el navegador...')
+            else:
+                # Calculamos la ruta en función de las preferencias del usuario y le damos las instrucciones. 
+                ruta = calculo_ruta(Grafo, nodo_origen, nodo_destino)
+                instrucciones(ruta, Grafo)
+
+                # Salida. 
+                # Mostramos el camino calculado en el grafo total. 
+                f.plot_graph(Grafo, ruta)
     except f.ServiceNotAvailableError as error: 
         print(error)
