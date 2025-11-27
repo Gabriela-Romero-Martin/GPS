@@ -106,12 +106,15 @@ def dijkstra(G:Union[nx.Graph, nx.DiGraph], peso:Union[Callable[[nx.Graph,object
 
     distancia[origen] = 0.0
  
-    # Cola de prioridad de pares (distancia, vertice).
+    # Cola de prioridad de tuplas (distancia, contador, vertice).
     Q = []
-    heapq.heappush(Q, (0.0, origen))
+    contador = 0
+    heapq.heappush(Q, (0.0, contador, origen))
+    contador += 1
+
     while Q:
         # Extraemos el vertice con menor distancia.
-        d_v, v = heapq.heappop(Q)
+        d_v, _, v = heapq.heappop(Q)
 
         # Si ya esta visitado -> ignoramos la entrada de la cola.
         if visitado[v] == False: 
@@ -123,7 +126,9 @@ def dijkstra(G:Union[nx.Graph, nx.DiGraph], peso:Union[Callable[[nx.Graph,object
                 if distancia[x] > distancia[v] + w_vx:
                     distancia[x] = distancia[v] + w_vx
                     padre[x] = v
-                    heapq.heappush(Q, (distancia[x], x))
+                    # Insertamos nueva entrada actualizada para x.
+                    heapq.heappush(Q, (distancia[x], contador, x))
+                    contador += 1
     return padre
 
 
@@ -192,18 +197,20 @@ def prim(G:nx.Graph, peso:Callable[[nx.Graph,object,object],float])-> Dict[objec
     coste_minimo = {}
     visitado = {}
 
-    # Cola de prioridad (coste_minimo, vertice).
+    # Cola de prioridad (coste_minimo, contador, vertice).
     Q = []
+    contador = 0
 
-    # Inicializamos todos los vertices con coste infinito y sin padre.
+    # Inicializamos todos los vertices.
     for v in G.nodes:
         padre[v] = None
         coste_minimo[v] = INFTY
         visitado[v] = False
-        heapq.heappush(Q, (coste_minimo[v], v))
+        heapq.heappush(Q, (coste_minimo[v], contador, v))
+        contador += 1
 
     while Q:
-        coste_v, v = heapq.heappop(Q)
+        coste_v, _, v = heapq.heappop(Q)
         # Si ya esta visitado -> ignoramos la entrada de la cola.
         if visitado[v] == False:
             visitado[v] = True
@@ -217,7 +224,8 @@ def prim(G:nx.Graph, peso:Callable[[nx.Graph,object,object],float])-> Dict[objec
                         coste_minimo[x] = w_vx
                         padre[x] = v
                         # Para actualizar el peso de x en Q insertamos una nueva entrada.
-                        heapq.heappush(Q, (coste_minimo[x], x))
+                        heapq.heappush(Q, (coste_minimo[x], contador, x))
+                        contador += 1
     return padre
                 
 

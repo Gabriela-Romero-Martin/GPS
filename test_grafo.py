@@ -66,14 +66,14 @@ print(acm)
 camino=grafo_pesado.camino_minimo(G,peso_constante,1,5)
 print(camino)
 
-#Dijkstra y camino mínimo con peso aleatorio
+# #Dijkstra y camino mínimo con peso aleatorio
 acm_rng=grafo_pesado.dijkstra(G,peso_aleatorio,1)
 print(acm_rng)
 
 camino_rng=grafo_pesado.camino_minimo(G,peso_aleatorio,1,5)
 print(camino_rng)
 
-"""
+
 
 if(not dirigido):
     #Árbol abarcador mínimo
@@ -89,4 +89,3 @@ if(not dirigido):
 
     aam2_rng=grafo_pesado.prim(G,peso_aleatorio)
     print(aam2_rng)
-    """

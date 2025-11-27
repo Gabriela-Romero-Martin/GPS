@@ -288,6 +288,7 @@ def plot_graph(G: nx.DiGraph, camino = None):
         nx.draw_networkx_edges(G, pos, edgelist=aristas, edge_color='red', width=0.5)
     plt.show()
 
+
 def resumen(G:nx.DiGraph) -> str:
     """
     Función que busca y devuelve información sobre un digrafo recibido por argumentos. Devuelve un string que indica el número de aristas, el número
@@ -303,6 +304,58 @@ def resumen(G:nx.DiGraph) -> str:
     loops = len(list(nx.selfloop_edges(G)))
     return f'Nodos: {n:,}   Aristas: {m:,}   Self-loops: {loops}'
 
+
+def verifica_grafo(G:nx.DiGraph) -> None:
+    """
+    Verifica la coherencia del grafo procesado comprobando:
+        1. Todas las aristas tienen 'maxspeed'.
+        2. 'highway' esta normalizado y no es una lista.
+        3. El nombre de la via 'name' esta normalizado
+    Muestra ademas una muestra aleatoria de 10 aristas
+    """
+    # 1. Comprobación de maxspeed.
+    faltan_speed = [(u, v) for u, v, data in G.edges(data=True) if 'maxspeed' not in data]
+
+    if len(faltan_speed) == 0:
+        print("OK: Todas las aristas tienen 'maxspeed'")
+    else:
+        print("ERROR:", len(faltan_speed), "aristas no tienen 'maxspeed'")
+
+    # 2. Comprobación de highway normalizado.
+    highways_invalidos = [(u, v) for u, v, data in G.edges(data=True) if type(data.get('highway')) == list]
+
+    if len(highways_invalidos) == 0:
+        print("OK: 'highway' está normalizado (ninguna arista tiene listas)")
+    else:
+        print(f"ERROR: {len(highways_invalidos)} aristas tienen 'highway' como lista")
+
+    # 3. Comprobación del nombre normalizado
+    nombres_invalidos = []
+    for u, v, data in G.edges(data=True):
+        n = data.get('name')
+        if type(n) == list or (n is not None and str(n).strip() == ''):
+            nombres_invalidos.append((u, v))
+
+    if len(nombres_invalidos) == 0:
+        print("OK: Los nombres están normalizados correctamente.")
+    else:
+        print("Advertencia:", len(nombres_invalidos),
+              "aristas tienen nombres no válidos (puede ser normal).")
+
+    # 4. Muestra aleatoria de 10 aristas
+    print("\nMuestra aleatoria de 10 aristas tras procesar:\n")
+
+    import random
+    edges = list(G.edges(data=True))
+    n = min(10, len(edges))
+    sample = random.sample(edges, n)
+    for u, v, data in sample:
+        print("U:", u, "V:", v)
+        print("  highway:", data.get('highway'))
+        print("  maxspeed_kph:", data.get('maxspeed_kph'))
+        print("  name:", data.get('name'))
+        print()
+
 if __name__ == '__main__':
     print("Cargando grafo original...")
     G_multi = carga_grafo()
@@ -313,49 +366,5 @@ if __name__ == '__main__':
     print("Resumen del grafo procesado:")
     print(resumen(G))
 
-    # --- PRUEBAS DETALLADAS ---
+    verifica_grafo(G)
 
-    # 1. Comprobar que todas las aristas tienen maxspeed_kph.
-    faltan_speed = []
-    for u, v, data in G.edges(data=True):
-        if 'maxspeed_kph' not in data:
-            faltan_speed.append((u, v))
-
-    if len(faltan_speed) == 0:
-        print("OK: Todas las aristas tienen 'maxspeed_kph'.")
-    else:
-        print("ERROR: Hay aristas sin maxspeed_kph:", len(faltan_speed))
-
-    # 2. Comprobar que todas las aristas tienen highway normalizado (NO lista).
-    lista_tipo = []
-    for u, v, data in G.edges(data=True):
-        if type(data['highway']) == list:
-            lista_tipo.append((u, v))
-
-    if len(lista_tipo) == 0:
-        print("OK: Ningún highway es lista, todos son un valor único.")
-    else:
-        print("ERROR: Hay highways que siguen siendo listas:", len(lista_tipo))
-
-    # 3. Comprobar nombres normalizados.
-    nombres_no_validos = []
-    for u, v, data in G.edges(data=True):
-        if 'name' in data:
-            n = data['name']
-            if type(n) == list or (n is not None and str(n).strip() == ''):
-                nombres_no_validos.append((u, v))
-    
-    if len(nombres_no_validos) == 0:
-        print("OK: Los nombres están normalizados correctamente.")
-    else:
-        print("Advertencia: Hay aristas con nombres problemáticos (esto puede ser normal).")
-        print("Total:", len(nombres_no_validos))
-
-    print("\nMUESTRA ALEATORIA DE 10 ARISTAS TRAS PROCESAR:")
-    import random
-    sample = random.sample(list(G.edges(data=True)), 10)
-    for u, v, data in sample:
-        print("\nU:", u, "V:", v)
-        print("  highway:", data.get('highway'))
-        print("  maxspeed_kph:", data.get('maxspeed_kph'))
-        print("  name:", data.get('name'))
