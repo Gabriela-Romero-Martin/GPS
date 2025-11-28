@@ -64,16 +64,20 @@ def calculo_ruta(Grafo: nx.DiGraph, origen: object, destino: object) -> list:
     return ruta
 
 def instrucciones(ruta: list, G: nx.DiGraph): 
-    ''''''
+    '''Función que a partir de la lista de nodos del grafo que formar el camino calculado imprime las instrucciones que debe seguir el 
+    usuario para llegar a su destino. Recorre dicha lista y da dos instrucciones, al entrar en una calle indica la distancia que debe 
+    recorrer en ella y, cuando deba coger un desvío indica la dirección y la calle a la que debe desviarse. 
+    
+    Args: 
+        ruta (list): lista de nodos que forman el camino calculado. 
+        G (Digraph): grafo a recorrer. 
+    '''
     nombre_prev = ''
     metros = 0
-    contador = 0
-    geometria = False
     for i in range(len(ruta)-1):    # i_0 es el índice del vértice donde iniciamos ruta. 
         arista = G[ruta[i]][ruta[i+1]]
         if nombre_prev == arista['name']:    
             metros += int(arista['length'])
-            contador += 1
         else:
             if i != 0: 
                 u = 'metros'
@@ -81,26 +85,22 @@ def instrucciones(ruta: list, G: nx.DiGraph):
                     metros = metros/1000
                     u = 'kilometros'
                 print(f'Avance {metros} {u} por {nombre_prev}')
-                if geometria:   # Si no es una calle recta en las curvas indicamos que hay que continuar por la calle
-                    for _ in range(contador): 
-                        print(f'Continue por {nombre_prev}')
-                else: 
-                    print('Continue todo recto. ')
-                # Para ver la dirección sacamos los vectores de la arista que estamos recorriendo y de la siguiente. 
+
+                # Escribimos las aristas como vectores para calcular la dirección. 
                 xA, yA = G.nodes[ruta[i-1]]['x'], G.nodes[ruta[i-1]]['y']
                 xB, yB = G.nodes[ruta[i]]['x'], G.nodes[ruta[i]]['y']
                 xC, yC = G.nodes[ruta[i+1]]['x'], G.nodes[ruta[i+1]]['y']
-                resp = direccion((xA-xB, yA-yB), (xC-xB, yC-yB))
-                print(f'Gire hacia la {resp}, en dirección {arista['name']}')
+                dir = direccion((xA-xB, yA-yB), (xC-xB, yC-yB))
+                print(f'Gire hacia la {dir}, en dirección {arista['name']}')
             nombre_prev = arista['name'] 
             metros = int(G[ruta[i]][ruta[i+1]]['length'])
-            contador = 0
-        geometria = arista.get('geometry') is not None
+
     print(f'Avance {metros} {u} por {nombre_prev}')
     print('Ha llegado a su destino. \n')
 
 def direccion(vect1: tuple, vect2: tuple)-> str: 
-    '''Función que determina el sentido de giro entre dos aristas recibidas por algumentos en forma de vectores. 
+    '''Función que determina el sentido de giro entre dos aristas recibidas por algumentos en forma de vectores calculando el 
+    producto vectorial de estos y obteniendo el resultado por la regla de la mano derecha. 
      
     Args: 
         vect1 (tuple): arista que estoy recorriendo actualmente. 

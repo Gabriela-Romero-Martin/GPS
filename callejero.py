@@ -381,4 +381,3 @@ if __name__ == '__main__':
     print(resumen(G))
 
     verifica_grafo(G)
-

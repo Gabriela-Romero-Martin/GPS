@@ -73,7 +73,7 @@ def peso_sem(G: nx.DiGraph, u: object, v: object) -> float:
         tiempo_total (float): el tiempo en segundos que empleamos en llegar del nodo u al v sin paradas + lo que tendríamos que esperar si tenemos que detenernos. 
     '''
     if 'junction' in G[u][v]:   # Si hay intersecciones en la calle calculamos el tiempo que estaremos detenidos. 
-        tiempo_det = random.choices([0,30], weights=[0.2,0.8])[0]
+        tiempo_det = 30*0.8
     else:                       # # Si no hay intersecciones el tiempo es 0. 
         tiempo_det = 0
     tiempo_total = peso_t(G, u, v) + tiempo_det 
