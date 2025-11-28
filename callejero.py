@@ -22,6 +22,7 @@ import pandas as pd
 import re
 import os
 import matplotlib.pyplot as plt
+from difflib import SequenceMatcher
 
 from typing import Tuple
 
@@ -117,10 +118,10 @@ def busca_direccion(direccion:str, callejero:pd.DataFrame) -> Tuple[float,float]
     pattern = re.compile(r"^([A-ZÁÉÍÓÚ-]+)\s(?:(DE(?:L|\sLA(?:S)?|\sLO(?:S)?)?|A(?:L|\sLA)?)\s)?(.+)\,\s(\d+)$")
     match = pattern.search(direccion.upper())
     if match: 
-        via_clase = match.group(1)        # El grupo 1 se corresponde con la columna VIA_CLASE. 
-        via_par = match.group(2) or ''    # El grupo 2 se corresponde con la columna VIA_PAR, si este grupo está vacío el valor de la columna es ''.
-        via_nombre = match.group(3)       # El grupo 3 se corresponde con la columna VIA_NOMBRE.
-        numero = int(match.group(4))      # El grupo 4 se corresponde con la columna NUMERO, lo pasamos a formato int. 
+        via_clase = match.group(1)                  # El grupo 1 se corresponde con la columna VIA_CLASE. 
+        via_par = match.group(2) or ''              # El grupo 2 se corresponde con la columna VIA_PAR, si este grupo está vacío el valor de la columna es ''.
+        via_nombre = match.group(3)                 # El grupo 3 se corresponde con la columna VIA_NOMBRE.
+        numero = int(match.group(4))                # El grupo 4 se corresponde con la columna NUMERO, lo pasamos a formato int. 
         # Como en el df los nombres están guardados sin tildes debemos eliminarlas también de via_nombre. 
         # str.maketrans crea una correspondencia entre las dos cadenas, de tal modo que Á->A, É->E, etc. 
         cambios = str.maketrans("ÁÉÍÓÚ", "AEIOU") 
@@ -132,6 +133,18 @@ def busca_direccion(direccion:str, callejero:pd.DataFrame) -> Tuple[float,float]
     # Buscamos la fila que contenga los datos extraidos de la dirección. Si existe devolvemos la latitud y longitud sino, devolvemos error. 
     fila = callejero[(callejero['VIA_CLASE'] == via_clase) & (callejero['VIA_PAR'] == via_par) & (callejero['VIA_NOMBRE'] == via_nombre) & (callejero['NUMERO'] == numero)]
     if len(fila) == 0: 
+        # Apartado Opcional. pasamos a fuzzy search. 
+
+        # Creamos una columna en el df que contenga el nombre total de la calle. 
+        callejero['dir completa'] = (callejero['VIA_CLASE'] + ' ' + callejero['VIA_PAR'] + ' ' + callejero['VIA_NOMBRE'] + ', ' + callejero['NUMERO'].astype(str))
+        # Buscamos la calle que más se parece a la introducida, buscamos un ratio > 0.8. 
+        callejero['ratio'] = callejero['dir completa'].apply(lambda x: SequenceMatcher(None, direccion.upper(), x).ratio())
+        
+        indice = callejero['ratio'].idxmax()        # Obtenemos el índice de la fila con mayor coincidencia. 
+        if callejero.loc[indice, 'ratio'] >= 0.8:   # Hemos encontrado una coicidencia lo suficientemente similar. 
+            bool = input(f'La calle introducida no estaba en la base de datos.\nQuerías buscar: {callejero.loc[indice, 'dir completa']} (Y/N): ')
+            if bool.upper() == 'Y': 
+                return (callejero.loc[indice, 'LATITUD'], callejero.loc[indice, 'LONGITUD'])
         raise AdressNotFoundError('Esta dirección no existe en la base de datos. ')
     return tuple(fila[['LATITUD', 'LONGITUD']].values[0])
     
